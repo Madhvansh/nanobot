@@ -22,6 +22,8 @@ from nanobot.providers.base import (
 )
 from nanobot.providers.claude_models import (
     ADAPTIVE_ONLY_MIN_VERSIONS,
+    BETWEEN_TOOLS_MIN_VERSIONS,
+    THINKING_ALWAYS_ON_MIN_VERSIONS,
     THINKING_DISABLE_MIN_VERSIONS,
     model_version_at_least,
 )
@@ -469,6 +471,11 @@ class AnthropicProvider(LLMProvider):
             if self._spec is not None else self._strip_prefix(model or self.default_model)
         )
         reasoning_effort_lower = reasoning_effort.lower() if reasoning_effort else None
+        if reasoning_effort_lower == "none" and model_version_at_least(
+            model_name, THINKING_ALWAYS_ON_MIN_VERSIONS,
+        ):
+            # These models reject every way to turn thinking off, so ask for the least of it.
+            reasoning_effort_lower = "low"
         disable_thinking = reasoning_effort_lower == "none" and model_version_at_least(
             model_name, THINKING_DISABLE_MIN_VERSIONS,
         )
@@ -512,7 +519,8 @@ class AnthropicProvider(LLMProvider):
             elif reasoning_effort_lower and reasoning_effort_lower != "adaptive":
                 kwargs["output_config"] = {"effort": reasoning_effort_lower}
         elif disable_thinking:
-            kwargs["thinking"] = {"type": "disabled"}
+            between_tools = model_version_at_least(model_name, BETWEEN_TOOLS_MIN_VERSIONS)
+            kwargs["thinking"] = {"type": "between_tools" if between_tools else "disabled"}
         elif reasoning_effort_lower == "adaptive":
             kwargs["thinking"] = {"type": "adaptive"}
             if not omit_temperature:

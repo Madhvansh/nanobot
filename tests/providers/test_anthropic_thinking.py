@@ -102,6 +102,20 @@ def test_opus_5_thinking_and_effort_controls() -> None:
         assert kw["max_tokens"] == 4096, f"effort={reasoning_effort}"
 
 
+@pytest.mark.parametrize(("model", "thinking", "output_config"), [
+    ("claude-haiku-5-5", {"type": "disabled"}, None),
+    ("claude-sonnet-5-5", {"type": "between_tools"}, None),
+    ("claude-sonnet-5-6", {"type": "adaptive"}, {"effort": "low"}),
+    ("claude-opus-5-5", {"type": "adaptive"}, {"effort": "low"}),
+    ("claude-opus-5-6", {"type": "adaptive"}, {"effort": "low"}),
+    ("claude-fable-5-2", {"type": "adaptive"}, {"effort": "low"}),
+])
+def test_none_sends_a_thinking_type_the_model_accepts(model, thinking, output_config) -> None:
+    kw = _build(_make_provider(model), "none")
+    assert kw["thinking"] == thinking
+    assert kw.get("output_config") == output_config
+
+
 def test_dated_and_preview_model_capability_resolution() -> None:
     kw_mythos = _build(_make_provider("claude-mythos-preview"), "high", max_tokens=4096)
     assert "temperature" not in kw_mythos
@@ -121,8 +135,13 @@ def test_dated_and_preview_model_capability_resolution() -> None:
 
 def test_replay_signed_thinking() -> None:
     block = {"type": "thinking", "thinking": "plan", "signature": "sig"}
-    for effort in (None, "none"):
-        provider = _make_provider("claude-haiku-5-5")
+    for model, effort, off in (
+        ("claude-haiku-5-5", None, None),
+        ("claude-haiku-5-5", "none", "disabled"),
+        ("claude-sonnet-5-5", "none", "between_tools"),
+        ("claude-opus-5-6", "none", None),
+    ):
+        provider = _make_provider(model)
         provider.extra_headers = {"Anthropic-Beta": "existing"}
         messages = [
             {"role": "assistant", "content": "answer", "thinking_blocks": [block]},
@@ -130,14 +149,14 @@ def test_replay_signed_thinking() -> None:
         ]
         kw = _build(provider, effort, messages=messages)
         content = next(m["content"] for m in kw["messages"] if m["role"] == "assistant")
-        if effort is None:
+        if off is None:
             assert content[0] == block
             assert kw["thinking"]["block_binding"] == {"prefix_mismatch_behavior": "drop_block"}
             assert kw["extra_headers"]["Anthropic-Beta"] == "existing,thinking-binding-controls-2026-08-01"
         else:
             assert content == [{"type": "text", "text": "answer"}]
             assert kw["extra_headers"] == {"Anthropic-Beta": "existing"}
-            assert kw["thinking"] == {"type": "disabled"}
+            assert kw["thinking"] == {"type": off}
 
 
 @pytest.mark.parametrize("model", ["MiniMax-M4", "MiniMax-Internal-Model", "MiniMax-M3.1-Flash"])

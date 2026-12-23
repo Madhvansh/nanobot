@@ -18,9 +18,11 @@ THINKING_DISABLE_MIN_VERSIONS = {
     "opus": (5, 0),
     "sonnet": (5, 0),
 }
-# On Bedrock, Sonnet 5.5 uses "between_tools" instead of "disabled" to turn thinking off.
+# Sonnet 5.5 uses "between_tools" instead of "disabled" to turn thinking off. Sonnet 5.6 accepts neither.
 BETWEEN_TOOLS_MIN_VERSIONS = {"sonnet": (5, 5)}
-THINKING_ALWAYS_ON_MIN_VERSIONS = {"opus": (5, 5), "fable": (5, 1), "mythos": (5, 1)}
+THINKING_ALWAYS_ON_MIN_VERSIONS = {
+    "opus": (5, 5), "sonnet": (5, 6), "fable": (5, 1), "mythos": (5, 1),
+}
 
 
 def model_version_at_least(

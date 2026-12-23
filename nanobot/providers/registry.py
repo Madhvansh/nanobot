@@ -75,6 +75,7 @@ class ProviderSpec:
     is_transcription_only: bool = False
 
     supports_prompt_caching: bool = False
+    supports_tool_message_images: bool = False
 
     thinking_style: str = ""
 
@@ -572,6 +573,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         display_name="DeepSeek",
         backend="openai_compat",
         default_api_base="https://api.deepseek.com",
+        supports_tool_message_images=True,
         thinking_style="thinking_type",
         builtin_models=(
             ProviderModelSpec(
@@ -715,6 +717,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         display_name="Mistral",
         backend="openai_compat",
         default_api_base=PROVIDER_ENDPOINTS["mistral"][0].api_base,
+        supports_tool_message_images=True,
         reasoning_effort_remap=(
             ("minimal", "none"),
             ("low", "none"),
@@ -776,6 +779,7 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         display_name="vLLM",
         backend="openai_compat",
         is_local=True,
+        supports_tool_message_images=True,
     ),
     ProviderSpec(
         name="ollama",
